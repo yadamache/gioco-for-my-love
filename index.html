@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intimi & Complici - Quiz di Coppia Online & Locale</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- PeerJS per collegamento P2P a distanza (2 città / 2 telefoni) -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        night: {
+                            950: '#09060e',
+                            900: '#120c1c',
+                            800: '#1d142b',
+                            700: '#2b1e3f',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 5s ease-in-out infinite',
+                        'emoji-pop': 'emojiPop 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-7px)' },
+                        },
+                        emojiPop: {
+                            '0%': { opacity: '0', transform: 'translateY(20px) scale(0.4)' },
+                            '20%': { opacity: '1', transform: 'translateY(-20px) scale(1.25)' },
+                            '80%': { opacity: '1', transform: 'translateY(-110px) scale(1)' },
+                            '100%': { opacity: '0', transform: 'translateY(-160px) scale(0.8)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #09060e;
+            background-image: 
+                radial-gradient(circle at 12% 12%, rgba(225, 29, 72, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 88% 85%, rgba(147, 51, 234, 0.18) 0%, transparent 45%),
+                radial-gradient(circle at 50% 50%, rgba(29, 20, 43, 0.55) 0%, transparent 80%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass-panel {
+            background: rgba(29, 20, 43, 0.68);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+        }
+
+        .card-transition {
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+        }
+        .card-exit {
+            opacity: 0;
+            transform: translateX(-24px) rotate(-1.5deg) scale(0.97);
+        }
+        .card-enter {
+            opacity: 0;
+            transform: translateX(24px) rotate(1.5deg) scale(0.97);
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09060e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2b1e3f;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-rose-500 selection:text-white flex flex-col justify-between relative">
+
+    <!-- Layer animazioni Emoji Live -->
+    <div id="emoji-overlay" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+    <!-- Header superiore -->
+    <header class="w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between z-20">
+        <button id="btn-home" onclick="confirmResetToHome()" class="flex items-center gap-2.5 group focus:outline-none">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 via-pink-600 to-purple-700 flex items-center justify-center shadow-lg shadow-rose-600/25 group-hover:scale-105 transition-transform">
+                <i data-lucide="flame" class="w-5 h-5 text-white fill-white/20"></i>
+            </div>
+            <div class="text-left">
+                <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-rose-100 to-pink-200 bg-clip-text text-transparent block leading-none">
+                    Intimi & Complici
+                </span>
+                <span class="text-[11px] text-rose-300/75 font-medium tracking-wider uppercase flex items-center gap-1.5 mt-0.5">
+                    <span>Quiz a Distanza</span>
+                    <span id="online-status-dot" class="hidden inline-flex items-center gap-1 text-emerald-400">
+                        • <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> P2P
+                    </span>
+                </span>
+            </div>
+        </button>
+
+        <div class="flex items-center gap-2">
+            <button onclick="openDeployModal()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition-all" title="Pubblica questo sito su un link web">
+                <i data-lucide="globe" class="w-3.5 h-3.5 text-cyan-400"></i>
+                <span class="hidden sm:inline">Pubblica su un link web</span>
+            </button>
+
+            <button id="btn-header-summary" onclick="openSummaryModal()" class="hidden px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-rose-200 items-center gap-1.5 transition-all">
+                <i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>Classifica</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenitore principale -->
+    <main class="w-full max-w-2xl mx-auto px-4 py-3 flex-grow flex flex-col justify-center">
+
+        <!-- ========================================== -->
+        <!-- SCHERMATA 1: HOME & A DISTANZA (2 CITTÀ)   -->
+        <!-- ========================================== -->
+        <section id="setup-screen" class="space-y-5">
+            <div class="text-center space-y-2 pt-1">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-medium">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                    <span>A Distanza (2 Città / 2 Telefoni) • 125 domande</span>
+                </div>
+                <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                    Quanto vi conoscete <span class="bg-gradient-to-r from-rose-400 via-pink-500 to-purple-400 bg-clip-text text-transparent">a distanza?</span>
+                </h1>
+                <p class="text-slate-400 text-xs sm:text-sm max-w-md mx-auto leading-relaxed">
+                    Ciascuno dal proprio telefono e dalla propria città: uno scrive la risposta segreta, l'altro prova a indovinarla in tempo reale.
+                </p>
+            </div>
+
+            <!-- Banner Rientro Stanza Precedente -->
+            <div id="reconnect-banner" class="hidden glass-panel rounded-2xl p-4 border border-emerald-500/35 bg-emerald-500/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-3 text-left">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
+                        <i data-lucide="wifi" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-white">Stanza a distanza trovata: <span id="reconnect-code" class="text-emerald-300 font-mono">------</span></div>
+                        <p class="text-xs text-slate-300">Vuoi riaprire il collegamento con il tuo partner?</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <button onclick="dismissReconnect()" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-300">Ignora</button>
+                    <button onclick="reconnectPreviousRoom()" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-lg">Ricollega</button>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- PANNELLO A DISTANZA (CREA O ENTRA)         -->
+            <!-- ========================================== -->
+            <div id="panel-online-setup" class="glass-panel rounded-3xl p-5 sm:p-7 space-y-6">
+                
+                <!-- Sub-tab Crea Stanza / Entra con Codice -->
+                <div class="flex border-b border-white/10 pb-3 gap-5">
+                    <button type="button" id="subtab-create" onclick="switchOnlineAction('create')"
+                        class="text-sm font-display font-bold text-rose-400 border-b-2 border-rose-500 pb-1.5 -mb-[13px] transition-all flex items-center gap-1.5">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Crea Stanza a Distanza</span>
+                    </button>
+                    <button type="button" id="subtab-join" onclick="switchOnlineAction('join')"
+                        class="text-sm font-display font-bold text-slate-400 hover:text-slate-200 pb-1.5 -mb-[13px] transition-all flex items-center gap-1.5">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>Entra con Codice o Link</span>
+                    </button>
+                </div>
+
+                <!-- FORM: CREA STANZA A DISTANZA -->
+                <div id="form-create-room" class="space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="user" class="w-3.5 h-3.5 text-rose-400"></i>
+                                <span>Il tuo nome</span>
+                            </label>
+                            <input type="text" id="online-host-name" placeholder="Es. Giulia" maxlength="18"
+                                class="w-full bg-night-950/70 border border-white/10 focus:border-rose-500/60 focus:ring-2 focus:ring-rose-500/20 rounded-2xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition-all">
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-pink-400"></i>
+                                <span>La tua città / luogo (opz.)</span>
+                            </label>
+                            <input type="text" id="online-host-city" placeholder="Es. Santa Marinella" maxlength="24"
+                                class="w-full bg-night-950/70 border border-white/10 focus:border-pink-500/60 focus:ring-2 focus:ring-pink-500/20 rounded-2xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <!-- Numero domande -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="hash" class="w-3.5 h-3.5 text-purple-400"></i>
+                            <span>Quante domande per questa partita?</span>
+                        </label>
+                        <div class="grid grid-cols-4 gap-2" id="online-count-selector">
+                            <button type="button" onclick="setQuestionCount(5)" data-count="5" class="count-btn py-2.5 rounded-xl border border-white/10 bg-night-950/60 text-xs font-bold text-slate-300 hover:border-white/25 transition-all">5 <span class="hidden sm:inline font-normal text-slate-400">Lampo</span></button>
+                            <button type="button" onclick="setQuestionCount(10)" data-count="10" class="count-btn py-2.5 rounded-xl border border-rose-500 bg-rose-500/20 text-xs font-bold text-white transition-all">10 <span class="hidden sm:inline font-normal text-rose-200">Classica</span></button>
+                            <button type="button" onclick="setQuestionCount(15)" data-count="15" class="count-btn py-2.5 rounded-xl border border-white/10 bg-night-950/60 text-xs font-bold text-slate-300 hover:border-white/25 transition-all">15 <span class="hidden sm:inline font-normal text-slate-400">Lunga</span></button>
+                            <button type="button" onclick="setQuestionCount(20)" data-count="20" class="count-btn py-2.5 rounded-xl border border-white/10 bg-night-950/60 text-xs font-bold text-slate-300 hover:border-white/25 transition-all">20 <span class="hidden sm:inline font-normal text-slate-400">Sfida</span></button>
+                        </div>
+                    </div>
+
+                    <!-- Selezione Categorie -->
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="layers" class="w-3.5 h-3.5 text-pink-400"></i>
+                                <span>Generi inclusi</span>
+                            </label>
+                            <button type="button" onclick="selectAllCategories()" class="text-xs font-semibold text-rose-400 hover:text-rose-300 flex items-center gap-1">
+                                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                                <span>Mix Completo</span>
+                            </button>
+                        </div>
+                        <div id="categories-grid-online" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <!-- Popolato da JS -->
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="createOnlineRoom()" id="btn-create-room"
+                        class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-purple-600 hover:from-rose-500 hover:via-pink-500 hover:to-purple-500 text-white font-display font-bold text-base shadow-xl shadow-rose-600/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5">
+                        <i data-lucide="radio" class="w-5 h-5"></i>
+                        <span>Crea Stanza a Distanza</span>
+                    </button>
+                </div>
+
+                <!-- FORM: ENTRA IN STANZA -->
+                <div id="form-join-room" class="hidden space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="user" class="w-3.5 h-3.5 text-purple-400"></i>
+                                <span>Il tuo nome</span>
+                            </label>
+                            <input type="text" id="online-guest-name" placeholder="Es. Marco" maxlength="18"
+                                class="w-full bg-night-950/70 border border-white/10 focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/20 rounded-2xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition-all">
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                <span>La tua città / luogo (opz.)</span>
+                            </label>
+                            <input type="text" id="online-guest-city" placeholder="Es. Milano" maxlength="24"
+                                class="w-full bg-night-950/70 border border-white/10 focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/20 rounded-2xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
+                            <span>Codice Stanza a 6 caratteri</span>
+                        </label>
+                        <input type="text" id="join-room-code-input" placeholder="ES. AMORE8" maxlength="6"
+                            oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+                            class="w-full bg-night-950/70 border border-white/10 focus:border-amber-500/60 focus:ring-2 focus:ring-amber-500/20 rounded-2xl px-4 py-4 text-center font-mono text-2xl font-extrabold tracking-[0.25em] text-white placeholder-slate-600 uppercase outline-none transition-all">
+                    </div>
+
+                    <button type="button" onclick="joinOnlineRoom()" id="btn-join-room"
+                        class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 hover:from-purple-500 hover:via-pink-500 hover:to-rose-500 text-white font-display font-bold text-base shadow-xl shadow-purple-600/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5">
+                        <i data-lucide="arrow-right-circle" class="w-5 h-5"></i>
+                        <span>Collegati a Distanza</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SCHERMATA 2: SALA D'ATTESA A DISTANZA      -->
+        <!-- ========================================== -->
+        <section id="lobby-screen" class="hidden space-y-5">
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 text-center space-y-6 relative overflow-hidden">
+                <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 bg-rose-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                    <span id="lobby-status-text">In attesa del partner dalla sua città...</span>
+                </div>
+
+                <div class="space-y-2">
+                    <h2 class="font-display text-2xl font-extrabold text-white">Invita il tuo partner</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto">
+                        Invia il codice o il link diretto al telefono del tuo partner: appena si collega, le domande si sincronizzano automaticamente.
+                    </p>
+                </div>
+
+                <!-- Box Codice Gigante + Link Diretto -->
+                <div class="p-5 rounded-2xl bg-night-950/90 border border-white/15 max-w-sm mx-auto space-y-3">
+                    <span class="text-[11px] uppercase tracking-widest text-slate-400 font-semibold block">Codice Stanza</span>
+                    <div id="lobby-room-code" class="font-mono text-4xl font-extrabold tracking-[0.22em] text-transparent bg-gradient-to-r from-rose-400 via-pink-300 to-purple-300 bg-clip-text select-all">
+                        ------
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <button type="button" onclick="copyRoomCode()" class="py-2.5 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-all">
+                            <i data-lucide="copy" class="w-3.5 h-3.5 text-rose-400"></i>
+                            <span id="copy-btn-label">Codice</span>
+                        </button>
+                        <button type="button" onclick="copyInviteLink()" class="py-2.5 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-all">
+                            <i data-lucide="link" class="w-3.5 h-3.5 text-cyan-400"></i>
+                            <span id="copy-link-label">Link</span>
+                        </button>
+                        <button type="button" onclick="shareWhatsApp()" class="py-2.5 px-2.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-500/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition-all">
+                            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                            <span>WA</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stato Giocatori nella Stanza -->
+                <div class="grid grid-cols-2 gap-3 max-w-md mx-auto pt-1">
+                    <div class="p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-rose-500 text-white font-bold text-xs flex items-center justify-center shrink-0">1</div>
+                        <div class="text-left min-w-0">
+                            <div id="lobby-p1-name" class="text-xs font-bold text-white truncate">Giocatore 1</div>
+                            <div id="lobby-p1-city" class="text-[10px] text-rose-200/80 truncate">Città 1</div>
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-white/5 border border-dashed border-white/20 flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-white/10 text-slate-400 font-bold text-xs flex items-center justify-center shrink-0 animate-pulse">2</div>
+                        <div class="text-left min-w-0">
+                            <div class="text-xs font-bold text-slate-400 truncate">In attesa...</div>
+                            <div class="text-[10px] text-slate-500">Altra città</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Diagnostica & Riavvio Collegamento -->
+                <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-white/10 text-xs text-slate-400">
+                    <span id="peer-diag-text" class="flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>Canale P2P pronto (STUN attivi)</span>
+                    </span>
+                    <button type="button" onclick="restartPeerConnection()" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 font-semibold flex items-center gap-1.5 transition-all">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span>Riavvia collegamento</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SCHERMATA 3: AREA DI GIOCO A DISTANZA      -->
+        <!-- ========================================== -->
+        <section id="game-screen" class="hidden space-y-4">
+
+            <!-- Badge Gioco a Distanza tra Città + Riavvio P2P -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-night-950/75 border border-white/10 text-xs">
+                <div class="flex items-center gap-2 text-rose-200 font-semibold truncate">
+                    <i data-lucide="globe" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
+                    <span id="distance-route-badge" class="truncate">Gioco a distanza • 2 Telefoni</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="live-peer-status" class="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        <span>Connessione P2P attiva</span>
+                    </span>
+                    <button type="button" onclick="restartPeerConnection()" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-slate-300 font-semibold flex items-center gap-1 transition-all" title="Riavvia collegamento P2P">
+                        <i data-lucide="refresh-cw" class="w-3 h-3 text-amber-400"></i>
+                        <span class="hidden sm:inline">Riavvia collegamento</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Segnapunti Giocatori -->
+            <div class="glass-panel rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                <div id="p1-badge" class="flex-1 flex items-center justify-between px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 transition-all">
+                    <div class="flex flex-col min-w-0">
+                        <span id="p1-name-display" class="text-xs sm:text-sm font-bold text-white truncate">Partner 1</span>
+                        <span id="p1-city-display" class="text-[10px] text-rose-200/70 truncate"></span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0 pl-2">
+                        <span id="p1-score" class="font-display font-extrabold text-base text-rose-300">0</span>
+                        <span class="text-[10px] uppercase text-rose-300/70">pt</span>
+                    </div>
+                </div>
+
+                <div class="px-2 text-center shrink-0">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Domanda</span>
+                    <span class="font-display font-extrabold text-xs text-white"><span id="current-index-display">1</span>/<span id="total-questions-display">10</span></span>
+                </div>
+
+                <div id="p2-badge" class="flex-1 flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-transparent transition-all">
+                    <div class="flex flex-col min-w-0">
+                        <span id="p2-name-display" class="text-xs sm:text-sm font-bold text-white truncate">Partner 2</span>
+                        <span id="p2-city-display" class="text-[10px] text-purple-200/70 truncate"></span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0 pl-2">
+                        <span id="p2-score" class="font-display font-extrabold text-base text-purple-300">0</span>
+                        <span class="text-[10px] uppercase text-purple-300/70">pt</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra avanzamento -->
+            <div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-rose-500 to-purple-500 transition-all duration-500 rounded-full" style="width: 10%"></div>
+            </div>
+
+            <!-- CARTA DINAMICA DI GIOCO -->
+            <div id="question-card" class="card-transition glass-panel rounded-3xl p-5 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+                <div id="card-glow" class="absolute -top-24 -right-24 w-56 h-56 rounded-full bg-rose-500/20 blur-3xl pointer-events-none transition-colors duration-500"></div>
+
+                <!-- Header Carta: Categoria + Ruolo del turno -->
+                <div class="flex flex-wrap items-center justify-between gap-2 z-10">
+                    <span id="card-category-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold tracking-wide bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                        <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                        <span>Romantiche</span>
+                    </span>
+
+                    <span id="phase-role-badge" class="text-[11px] font-bold px-3 py-1 rounded-full bg-night-950/80 border border-white/10 text-rose-200">
+                        Protagonista: Partner 1
+                    </span>
+                </div>
+
+                <!-- Testo Domanda -->
+                <div id="question-header-block" class="my-5 z-10">
+                    <h2 id="question-text" class="font-display text-lg sm:text-2xl font-bold text-white leading-snug tracking-tight">
+                        Caricamento domanda...
+                    </h2>
+                    <p id="question-hint" class="mt-2 text-xs text-slate-400 italic">
+                        Rispondete con sincerità!
+                    </p>
+                </div>
+
+                <!-- ==================================================== -->
+                <!-- SOTTO-VISTA A: SCRIVI RISPOSTA SEGRETA (PROTAGONISTA) -->
+                <!-- ==================================================== -->
+                <div id="view-write-secret" class="hidden space-y-4 z-10 pt-2 border-t border-white/10">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold uppercase tracking-wider text-rose-300 flex items-center gap-1.5">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                            <span>La tua risposta segreta (<span id="writer-name-label">Tu</span>)</span>
+                        </label>
+                        <button type="button" onclick="toggleSecretMask()" class="text-xs text-slate-400 hover:text-white flex items-center gap-1">
+                            <i data-lucide="eye-off" class="w-3.5 h-3.5" id="mask-icon"></i>
+                            <span id="mask-label">Nascondi testo</span>
+                        </button>
+                    </div>
+
+                    <textarea id="secret-answer-input" rows="3" placeholder="Scrivi qui la tua risposta sincera... il tuo partner dovrà indovinarla dalla sua città!"
+                        class="w-full bg-night-950/80 border border-rose-500/35 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 rounded-2xl p-3.5 text-sm text-white placeholder-slate-500 outline-none resize-none transition-all"></textarea>
+
+                    <button type="button" onclick="submitSecretAnswer()" id="btn-submit-secret"
+                        class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white font-display font-bold text-sm shadow-lg shadow-rose-600/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>Invia Risposta Segreta</span>
+                    </button>
+                </div>
+
+                <!-- ==================================================== -->
+                <!-- SOTTO-VISTA B: ATTESA COMPAGNO A DISTANZA           -->
+                <!-- ==================================================== -->
+                <div id="view-waiting-partner" class="hidden py-6 px-4 rounded-2xl bg-night-950/60 border border-white/10 text-center space-y-3 z-10">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 animate-pulse">
+                        <i data-lucide="hourglass" class="w-6 h-6"></i>
+                    </div>
+                    <h3 id="waiting-title" class="font-display font-bold text-base text-white">
+                        Sta scrivendo la risposta segreta...
+                    </h3>
+                    <p id="waiting-subtitle" class="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
+                        Appena il tuo partner invierà la risposta dal suo telefono, passerai subito al tuo turno.
+                    </p>
+                </div>
+
+                <!-- ==================================================== -->
+                <!-- SOTTO-VISTA C: INDOVINA LA RISPOSTA (SFIDANTE)       -->
+                <!-- ==================================================== -->
+                <div id="view-guess-answer" class="hidden space-y-4 z-10 pt-2 border-t border-white/10">
+                    <label class="text-xs font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+                        <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+                        <span>Indovina la risposta! Cosa ha scritto <span id="target-name-in-guess">Partner 1</span>?</span>
+                    </label>
+
+                    <textarea id="guess-answer-input" rows="3" placeholder="Scrivi qui la tua ipotesi..."
+                        class="w-full bg-night-950/80 border border-purple-500/40 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 rounded-2xl p-3.5 text-sm text-white placeholder-slate-500 outline-none resize-none transition-all"></textarea>
+
+                    <button type="button" onclick="submitGuessAnswer()" id="btn-submit-guess"
+                        class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-display font-bold text-sm shadow-lg shadow-purple-600/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Invia Ipotesi e Rivela Entrambe</span>
+                    </button>
+                </div>
+
+                <!-- ==================================================== -->
+                <!-- SOTTO-VISTA D: CONFRONTO & ASSEGNAZIONE PUNTO        -->
+                <!-- ==================================================== -->
+                <div id="view-reveal-compare" class="hidden space-y-4 z-10 pt-3 border-t border-white/10">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Risposta Reale -->
+                        <div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/35 space-y-1.5">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-rose-300 flex items-center gap-1.5">
+                                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                                <span>Risposta di <span id="reveal-target-name">Partner 1</span></span>
+                            </div>
+                            <p id="reveal-secret-text" class="text-sm font-medium text-white leading-relaxed break-words">
+                                ...
+                            </p>
+                        </div>
+
+                        <!-- Ipotesi dello Sfidante -->
+                        <div class="p-4 rounded-2xl bg-purple-500/15 border border-purple-500/35 space-y-1.5">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+                                <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                                <span>Ipotesi di <span id="reveal-guesser-name">Partner 2</span></span>
+                            </div>
+                            <p id="reveal-guess-text" class="text-sm font-medium text-white leading-relaxed break-words">
+                                ...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Pulsanti Giudizio (Protagonista assegna punto o penitenza a distanza) -->
+                    <div id="reveal-judge-controls" class="space-y-2 pt-1">
+                        <p id="judge-instruction" class="text-center text-xs text-slate-300 font-medium">
+                            <span id="judge-protagonist-name" class="text-rose-300 font-bold">Partner 1</span>, ha indovinato la tua risposta?
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <button type="button" onclick="resolveRound(true)" class="flex-1 py-3 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-95">
+                                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                <span>Indovinato! +1</span>
+                            </button>
+                            <button type="button" onclick="resolveRound(false)" class="flex-1 py-3 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-95">
+                                <i data-lucide="flame" class="w-4 h-4"></i>
+                                <span>Non indovinato • Penitenza</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Messaggio per lo Sfidante mentre aspetta il verdetto -->
+                    <div id="reveal-waiting-judge" class="hidden text-center py-2.5 px-4 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300">
+                        In attesa che <strong id="waiting-judge-name" class="text-rose-300">Partner 1</strong> assegni il punto o la penitenza a distanza...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra Reazioni Emoji Live -->
+            <div id="live-reactions-bar" class="glass-panel rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold text-slate-400 pl-2">Reazioni live:</span>
+                <div class="flex items-center gap-1 sm:gap-2">
+                    <button type="button" onclick="sendLiveReaction('❤️')" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-rose-500/25 active:scale-125 transition-all text-lg flex items-center justify-center">❤️</button>
+                    <button type="button" onclick="sendLiveReaction('🔥')" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-amber-500/25 active:scale-125 transition-all text-lg flex items-center justify-center">🔥</button>
+                    <button type="button" onclick="sendLiveReaction('😂')" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-yellow-500/25 active:scale-125 transition-all text-lg flex items-center justify-center">😂</button>
+                    <button type="button" onclick="sendLiveReaction('😱')" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-purple-500/25 active:scale-125 transition-all text-lg flex items-center justify-center">😱</button>
+                    <button type="button" onclick="sendLiveReaction('💋')" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-pink-500/25 active:scale-125 transition-all text-lg flex items-center justify-center">💋</button>
+                    <button type="button" onclick="sendLiveReaction('📍')" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-cyan-500/25 active:scale-125 transition-all text-lg flex items-center justify-center">📍</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SCHERMATA 4: RIEPILOGO & CRONOLOGIA FINALE -->
+        <!-- ========================================== -->
+        <section id="summary-screen" class="hidden space-y-5">
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 text-center space-y-6">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 via-rose-500 to-purple-600 flex items-center justify-center shadow-lg shadow-rose-500/25">
+                    <i data-lucide="crown" class="w-8 h-8 text-white"></i>
+                </div>
+
+                <div class="space-y-1">
+                    <span id="affinity-badge" class="inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/35 text-rose-300 text-xs font-bold uppercase tracking-wider mb-1">
+                        Complicità Stellare
+                    </span>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white">
+                        Indice di Affinità: <span id="affinity-percent" class="bg-gradient-to-r from-rose-400 to-amber-300 bg-clip-text text-transparent">80%</span>
+                    </h2>
+                    <p id="verdict-box" class="text-xs sm:text-sm text-slate-300 max-w-md mx-auto pt-1 leading-relaxed">
+                        Risultato della vostra sfida a distanza!
+                    </p>
+                </div>
+
+                <!-- Schede Giocatori -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                    <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between">
+                        <div>
+                            <div id="sum-p1-name" class="font-bold text-white text-sm">Partner 1</div>
+                            <div id="sum-p1-city" class="text-[11px] text-rose-200/70"></div>
+                            <div class="text-xs text-amber-300/90 mt-1 flex items-center gap-1">
+                                <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+                                <span><span id="sum-p1-penalties">0</span> penitenze a distanza</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span id="sum-p1-points" class="font-display text-3xl font-extrabold text-rose-400">0</span>
+                            <span class="text-xs text-slate-400 block">punti</span>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-between">
+                        <div>
+                            <div id="sum-p2-name" class="font-bold text-white text-sm">Partner 2</div>
+                            <div id="sum-p2-city" class="text-[11px] text-purple-200/70"></div>
+                            <div class="text-xs text-amber-300/90 mt-1 flex items-center gap-1">
+                                <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+                                <span><span id="sum-p2-penalties">0</span> penitenze a distanza</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span id="sum-p2-points" class="font-display text-3xl font-extrabold text-purple-400">0</span>
+                            <span class="text-xs text-slate-400 block">punti</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cronologia completa delle domande giocate -->
+                <div class="text-left space-y-2.5 pt-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                        <i data-lucide="history" class="w-3.5 h-3.5 text-rose-400"></i>
+                        <span>Cronologia Completa delle Risposte</span>
+                    </h3>
+                    <div id="history-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                        <!-- Popolato da JS -->
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button type="button" onclick="resumeGame()" id="btn-resume" class="flex-1 py-3.5 px-5 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm transition-all">
+                        Torna alla Partita
+                    </button>
+                    <button type="button" onclick="resetToHome()" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-500 hover:to-purple-500 text-white font-display font-bold text-sm shadow-lg transition-all">
+                        Nuova Partita a Distanza
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer discreto -->
+    <footer class="w-full max-w-4xl mx-auto px-4 py-3 text-center text-xs text-slate-500">
+        Intimi & Complici • Collegamento P2P in tempo reale tra due telefoni e due città.
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODALI INTERATTIVE                         -->
+    <!-- ========================================== -->
+
+    <!-- Modale Penitenza a Distanza -->
+    <div id="penalty-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 sm:p-7 text-center space-y-5 border border-amber-500/35">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                <i data-lucide="flame" class="w-7 h-7"></i>
+            </div>
+            <div class="space-y-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Penitenza a distanza per <span id="penalty-player-name">Partner</span></span>
+                <h3 class="font-display text-xl font-bold text-white">Sfida superata o pegno da inviare!</h3>
+            </div>
+            <p id="penalty-text" class="text-sm sm:text-base text-slate-100 bg-night-950/80 p-4 rounded-2xl border border-white/10 leading-relaxed">
+                ...
+            </p>
+            <button type="button" onclick="closePenaltyModal()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 text-white font-bold text-sm shadow-lg hover:opacity-95 transition-all">
+                Fatto! Proseguiamo
+            </button>
+        </div>
+    </div>
+
+    <!-- Modale Guida Pubblicazione su un Link Web -->
+    <div id="deploy-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-left space-y-4 border border-cyan-500/30">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-cyan-300 font-display font-bold text-base">
+                    <i data-lucide="globe" class="w-5 h-5"></i>
+                    <span>Pubblica su un link web</span>
+                </div>
+                <button type="button" onclick="closeDeployModal()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Per aprire il quiz da due telefoni in città diverse tramite un link pubblico gratuito:
+            </p>
+            <ol class="text-xs text-slate-300 space-y-2.5 list-decimal pl-4">
+                <li>Salva questo file come <strong class="text-white">index.html</strong> dentro una cartella dedicata.</li>
+                <li><strong class="text-cyan-300">Netlify Drop:</strong> vai su <span class="text-white font-medium">app.netlify.com/drop</span> e trascina la cartella per ottenere subito un link <code class="text-cyan-300">.netlify.app</code>.</li>
+                <li><strong class="text-purple-300">GitHub Pages:</strong> carica <span class="text-white font-medium">index.html</span> in un repository GitHub e abilita Pages da <em>Settings → Pages</em> per avere un link <code class="text-purple-300">github.io</code>.</li>
+            </ol>
+            <button type="button" onclick="closeDeployModal()" class="w-full py-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white">
+                Chiudi guida
+            </button>
+        </div>
+    </div>
+
+    <!-- Modale Conferma Uscita -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center space-y-5">
+            <div class="space-y-1.5">
+                <h3 class="font-display text-lg font-bold text-white">Chiudere la stanza a distanza?</h3>
+                <p class="text-xs sm:text-sm text-slate-400">Il collegamento P2P verrà interrotto e tornerai alla schermata iniziale.</p>
+            </div>
+            <div class="flex gap-3">
+                <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold text-slate-200">
+                    Annulla
+                </button>
+                <button type="button" onclick="resetToHome()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm font-bold text-white">
+                    Sì, esci
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifica Rapida -->
+    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-night-800 border border-white/15 text-xs font-semibold text-white shadow-2xl items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-rose-400"></i>
+        <span id="toast-message">Messaggio</span>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- LOGICA APPLICAZIONE + PEERJS (WEBRTC P2P)  -->
+    <!-- ========================================== -->
+    <script>
+        // Configurazione server STUN multipli per attraversare NAT / 4G / 5G / Wi-Fi tra città diverse
+        const PEER_CONFIG = {
+            config: {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' },
+                    { urls: 'stun:global.stun.twilio.com:3478' }
+                ]
+            },
+            debug: 1
+        };
+
+        // Prefisso stanza leggibile + codice alfanumerico a 6 caratteri
+        const ROOM_PREFIX = 'INTIMI-';
+
+        // Configurazione Categorie
+        const CATEGORIES = {
+            romantiche: {
+                id: 'romantiche',
+                name: 'Romantiche',
+                desc: 'Dolci, ricordi e futuro',
+                icon: 'heart',
+                badgeBg: 'bg-rose-500/20',
+                badgeText: 'text-rose-300',
+                badgeBorder: 'border-rose-500/35',
+                glowColor: 'bg-rose-500/25'
+            },
+            piccanti: {
+                id: 'piccanti',
+                name: 'Piccanti',
+                desc: 'Desideri e intimità',
+                icon: 'flame',
+                badgeBg: 'bg-red-500/20',
+                badgeText: 'text-red-300',
+                badgeBorder: 'border-red-500/35',
+                glowColor: 'bg-red-600/25'
+            },
+            imbarazzanti: {
+                id: 'imbarazzanti',
+                name: 'Imbarazzanti',
+                desc: 'Segreti e figure epiche',
+                icon: 'laugh',
+                badgeBg: 'bg-amber-500/20',
+                badgeText: 'text-amber-300',
+                badgeBorder: 'border-amber-500/35',
+                glowColor: 'bg-amber-500/20'
+            },
+            coppia: {
+                id: 'coppia',
+                name: 'Sulla Coppia',
+                desc: 'Complicità e quotidianità',
+                icon: 'sparkles',
+                badgeBg: 'bg-purple-500/20',
+                badgeText: 'text-purple-300',
+                badgeBorder: 'border-purple-500/35',
+                glowColor: 'bg-purple-500/25'
+            },
+            personali: {
+                id: 'personali',
+                name: 'Su di Me',
+                desc: 'Quanto mi conosci?',
+                icon: 'user-check',
+                badgeBg: 'bg-cyan-500/20',
+                badgeText: 'text-cyan-300',
+                badgeBorder: 'border-cyan-500/35',
+                glowColor: 'bg-cyan-500/20'
+            }
+        };
+
+        // Database di 125 domande dinamiche (25 per ciascuna delle 5 categorie)
+        const QUESTIONS_DB = [
+            // --- 1. ROMANTICHE (25 domande) ---
+            { category: 'romantiche', text: 'Qual è stato il momento esatto in cui {target} ha capito di essersi innamorato/a di {guesser}?', hint: 'Dove eravate e cosa è successo?' },
+            { category: 'romantiche', text: 'Se {target} potesse rivivere un solo giorno della vostra storia dall’inizio alla fine, quale sceglierebbe?', hint: 'Il ricordo più prezioso nel cuore.' },
+            { category: 'romantiche', text: 'Qual è il piccolo gesto quotidiano di {guesser} che fa sentire {target} profondamente amato/a?', hint: 'Spesso sono i dettagli semplici a contare.' },
+            { category: 'romantiche', text: 'Come immagina {target} la vostra domenica mattina ideale tra dieci anni?', hint: 'La casa, l’atmosfera e cosa state facendo.' },
+            { category: 'romantiche', text: 'Quale canzone, film o luogo fa pensare immediatamente a {guesser} quando {target} è da solo/a?', hint: 'Il collegamento segreto.' },
+            { category: 'romantiche', text: 'Qual è il complimento più bello ricevuto da {guesser} che {target} porta ancora nel cuore?', hint: 'Quello che non dimenticherà mai.' },
+            { category: 'romantiche', text: 'Qual è il viaggio romantico dei sogni che {target} vorrebbe fare con {guesser}?', hint: 'Destinazione senza limiti di budget.' },
+            { category: 'romantiche', text: 'In quale momento difficile {target} si è sentito/a più protetto/a e sostenuto/a da {guesser}?', hint: 'Quando fare squadra ha fatto la differenza.' },
+            { category: 'romantiche', text: 'Qual è il linguaggio dell’amore principale di {target} (parole dolci, contatto fisico, regali, tempo insieme o gesti pratici)?', hint: 'Come preferisce ricevere affetto.' },
+            { category: 'romantiche', text: 'Cosa manca di più di {guesser} quando {target} passa qualche giorno lontano/a?', hint: 'Anche una piccola abitudine.' },
+            { category: 'romantiche', text: 'Se {target} dovesse descrivere il vostro amore con tre sole parole, quali sceglierebbe oggi?', hint: 'Tre aggettivi o sostantivi perfetti.' },
+            { category: 'romantiche', text: 'Qual è la parte del viso o dello sguardo di {guesser} di cui {target} si è innamorato/a per prima?', hint: 'Il primo dettaglio che ha colpito.' },
+            { category: 'romantiche', text: 'Qual è stato il bacio più bello o indimenticabile che {target} e {guesser} si siano mai dati?', hint: 'Il luogo e l’emozione di quell’istante.' },
+            { category: 'romantiche', text: 'Quale sorpresa romantica piacerebbe tantissimo a {target} ricevere all’improvviso da {guesser}?', hint: 'Ottimo spunto per il futuro!' },
+            { category: 'romantiche', text: 'Qual è la cosa che {target} ammira di più nel modo di amare di {guesser}?', hint: 'Un pregio unico del partner.' },
+            { category: 'romantiche', text: 'Se {target} potesse scrivere una dedica su un cartellone gigante per {guesser}, cosa ci scriverebbe?', hint: 'Una frase breve ma diretta al cuore.' },
+            { category: 'romantiche', text: 'Qual è il ricordo più dolce della vostra prima vacanza o gita fuori porta insieme secondo {target}?', hint: 'Un momento spensierato.' },
+            { category: 'romantiche', text: 'In quale momento della giornata {target} sente più forte il desiderio di abbracciare {guesser}?', hint: 'Appena svegli, la sera o nei momenti di stress?' },
+            { category: 'romantiche', text: 'Quale abitudine di coppia vorrebbe mantenere {target} anche quando avrete ottant’anni?', hint: 'Un rituale eterno.' },
+            { category: 'romantiche', text: 'Qual è stata la prima volta che {target} ha pensato "Con {guesser} potrebbe essere davvero per sempre"?', hint: 'Il momento della consapevolezza.' },
+            { category: 'romantiche', text: 'Qual è una canzone che secondo {target} sarebbe la colonna sonora perfetta della vostra storia?', hint: 'Titolo o genere musicale.' },
+            { category: 'romantiche', text: 'Cosa rende {guesser} diverso/a da qualsiasi altra persona che {target} abbia mai incontrato?', hint: 'L’unicità del partner.' },
+            { category: 'romantiche', text: 'Qual è il messaggio più dolce ricevuto da {guesser} che {target} ha salvato o rilegge volentieri?', hint: 'Parole che scaldano il cuore.' },
+            { category: 'romantiche', text: 'Se {target} potesse fermare il tempo in un momento preciso vissuto con {guesser}, quale sarebbe?', hint: 'Un fermo immagine perfetto.' },
+            { category: 'romantiche', text: 'Qual è il progetto futuro insieme che entusiasma di più {target} in questo periodo?', hint: 'Una meta o un cambiamento.' },
+
+            // --- 2. PICCANTI / SESSUALI (25 domande) ---
+            { category: 'piccanti', text: 'Qual è una fantasia che {target} non ha ancora proposto ma vorrebbe realizzare con {guesser}?', hint: 'Zona libera da giudizi: massima sincerità.' },
+            { category: 'piccanti', text: 'Qual è la parte del corpo di {guesser} che attrae di più {target} e dove vorrebbe baciarla più spesso?', hint: 'Il punto debole irresistibile.' },
+            { category: 'piccanti', text: 'Qual è stato finora il momento di intimità più memorabile o travolgente vissuto da {target} con {guesser}?', hint: 'Cosa lo ha reso indimenticabile.' },
+            { category: 'piccanti', text: 'Preferisce {target} quando {guesser} prende l’iniziativa con decisione o quando seduce lentamente stuzzicando?', hint: 'Il ritmo che accende di più.' },
+            { category: 'piccanti', text: 'Se {target} potesse farlo con {guesser} in qualsiasi luogo insolito senza rischio di essere scoperti, dove sceglierebbe?', hint: 'Via libera all’immaginazione.' },
+            { category: 'piccanti', text: 'Qual è un capo d’abbigliamento, un profumo o un atteggiamento di {guesser} che fa perdere la testa a {target}?', hint: 'Dettaglio altamente infiammabile.' },
+            { category: 'piccanti', text: 'Cosa vorrebbe sperimentare di nuovo {target} sotto le lenzuola con {guesser} (giochi di ruolo, bende, massaggi, ecc.)?', hint: 'Un’idea da provare presto.' },
+            { category: 'piccanti', text: 'Qual è il preliminare preferito in assoluto di {target}?', hint: 'Ciò che fa salire subito la temperatura.' },
+            { category: 'piccanti', text: 'Qual è il messaggio più piccante che {target} vorrebbe ricevere da {guesser} durante una giornata di lavoro?', hint: 'Un’anticipazione per la sera.' },
+            { category: 'piccanti', text: 'Stasera {target} preferirebbe un incontro lento e sensuale oppure intenso, passionale e senza regole?', hint: 'L’umore del momento.' },
+            { category: 'piccanti', text: 'Qual è la zona erogena più sensibile di {target} che {guesser} sa stimolare meglio?', hint: 'Il punto che fa venire i brividi.' },
+            { category: 'piccanti', text: 'A {target} piace di più dominare la situazione o lasciarsi guidare completamente da {guesser}?', hint: 'Dinamiche sotto le lenzuola.' },
+            { category: 'piccanti', text: 'Qual è l’orario della giornata in cui {target} ha più desiderio di {guesser}?', hint: 'Mattina presto, pomeriggio o notte fonda?' },
+            { category: 'piccanti', text: 'C’è un film o una scena piccante che {target} vorrebbe ricreare almeno una volta con {guesser}?', hint: 'Ispirazione cinematografica.' },
+            { category: 'piccanti', text: 'Qual è la cosa che {guesser} fa a letto e che fa impazzire di piacere {target} ogni singola volta?', hint: 'La mossa vincente.' },
+            { category: 'piccanti', text: 'Se {target} potesse chiedere a {guesser} un "buono" per una richiesta piccante senza possibilità di rifiuto, cosa chiederebbe?', hint: 'Desiderio espresso!' },
+            { category: 'piccanti', text: 'Preferisce {target} fare l’amore con la luce soffusa, al buio completo o con la luce accesa per guardarsi?', hint: 'Atmosfera ideale.' },
+            { category: 'piccanti', text: 'Qual è il posto più audace in cui {target} e {guesser} l’hanno già fatto finora?', hint: 'Un ricordo adrenalinico.' },
+            { category: 'piccanti', text: 'Quale parola o frase sussurrata all’orecchio da {guesser} accende istantaneamente {target}?', hint: 'Il potere della voce.' },
+            { category: 'piccanti', text: 'Cosa piace fare a {target} subito dopo un momento di intensa passione con {guesser}?', hint: 'Coccole, risate, chiacchiere o secondo round?' },
+            { category: 'piccanti', text: 'Qual è la parte del proprio corpo di cui {target} si sente più sicuro/a durante l’intimità?', hint: 'Il proprio punto di forza.' },
+            { category: 'piccanti', text: 'Se {target} dovesse preparare una serata seducente per {guesser}, da dove inizierebbe?', hint: 'Musica, massaggio, cena o sorpresa?' },
+            { category: 'piccanti', text: 'Qual è una cosa che {target} trova estremamente sexy in {guesser} anche quando non siete in camera da letto?', hint: 'Un gesto quotidiano sensuale.' },
+            { category: 'piccanti', text: 'Quanto conta per {target} il contatto visivo durante i momenti più intimi con {guesser}?', hint: 'Sguardi complici.' },
+            { category: 'piccanti', text: 'Qual è il sogno erotico più curioso o intenso che {target} ricorda di aver fatto su {guesser}?', hint: 'Confessione notturna.' },
+
+            // --- 3. IMBARAZZANTI (25 domande) ---
+            { category: 'imbarazzanti', text: 'Qual è stata la figura più imbarazzante che {target} ha fatto davanti a {guesser} (o alla sua famiglia)?', hint: 'Ormai è acqua passata... si può ridere!' },
+            { category: 'imbarazzanti', text: 'Ha mai controllato {target} il telefono di {guesser} di nascosto o sbirciato un messaggio?', hint: 'Mani in alto e confessione sincera.' },
+            { category: 'imbarazzanti', text: 'Qual è la cosa più strana o buffa che {target} fa quando è solo/a in casa e pensa che nessuno veda?', hint: 'Abitudini segrete poco glamour.' },
+            { category: 'imbarazzanti', text: 'Qual è stata la bugia più stupida o innocente che {target} ha detto a {guesser} per evitare una figuraccia?', hint: 'Svelala ora senza conseguenze!' },
+            { category: 'imbarazzanti', text: 'Qual è stato l’appuntamento peggiore o più disastroso che {target} ha avuto prima di conoscere {guesser}?', hint: 'I dettagli più assurdi.' },
+            { category: 'imbarazzanti', text: 'Ha mai finto {target} di aver capito qualcosa che {guesser} stava spiegando solo per vergogna di chiedere di nuovo?', hint: 'Capita a tutti prima o poi.' },
+            { category: 'imbarazzanti', text: 'Qual è la ricerca più assurda o imbarazzante nella cronologia recente del telefono di {target}?', hint: 'Domande strane fatte a Google.' },
+            { category: 'imbarazzanti', text: 'C’è un regalo di {guesser} che non è piaciuto molto a {target} ma per cui ha finto grande entusiasmo?', hint: 'Promesso: nessuna offesa!' },
+            { category: 'imbarazzanti', text: 'Qual è stato il momento più goffo o divertente capitato a {target} e {guesser} durante un momento intimo?', hint: 'Ridere insieme è il miglior afrodisiaco.' },
+            { category: 'imbarazzanti', text: 'Qual è una paura infantile o irrazionale di {target} che ancora oggi mette un po’ a disagio?', hint: 'Es. buio, clown, piccioni, ragni...' },
+            { category: 'imbarazzanti', text: 'Qual è stata la cotta adolescenziale più imbarazzante (cantante, attore o compagno di scuola) di {target}?', hint: 'Poster in cameretta inclusi.' },
+            { category: 'imbarazzanti', text: 'Qual è la cosa più costosa o inutile che {target} ha comprato d’impulso nascondendola o pentendosene subito?', hint: 'Shopping compulsivo.' },
+            { category: 'imbarazzanti', text: 'Ha mai mandato {target} un messaggio o uno screenshot compromettente alla persona sbagliata?', hint: 'Panico istantaneo.' },
+            { category: 'imbarazzanti', text: 'Qual è il cibo che {target} mangia in combinazioni assurde quando {guesser} non guarda?', hint: 'Peccati di gola inconfessabili.' },
+            { category: 'imbarazzanti', text: 'Qual è stata la scusa più assurda inventata da {target} per non uscire di casa o annullare un impegno?', hint: 'Creatività al potere.' },
+            { category: 'imbarazzanti', text: 'Qual è il soprannome più ridicolo che {target} aveva da piccolo/a in famiglia o tra amici?', hint: 'Nomignoli segreti.' },
+            { category: 'imbarazzanti', text: 'Ha mai pianto {target} per un motivo talmente stupido da vergognarsene subito dopo?', hint: 'Pubblicità commoventi, cibo caduto per terra...' },
+            { category: 'imbarazzanti', text: 'Qual è il talento completamente inutile che {target} sa fare ma non serve a nulla nella vita?', hint: 'Abilità nascoste.' },
+            { category: 'imbarazzanti', text: 'Qual è la prima impressione totalmente sbagliata che {target} aveva avuto su {guesser} all’inizio?', hint: 'Giudizi affrettati poi smentiti.' },
+            { category: 'imbarazzanti', text: 'Se {guesser} aprisse adesso la galleria foto nascosta o gli ultimi screen di {target}, cosa troverebbe?', hint: 'Meme, selfie venuti male o idee regalo?' },
+            { category: 'imbarazzanti', text: 'Qual è la canzone trash che {target} conosce a memoria e canta a squarciagola in segreto?', hint: 'Guilty pleasure musicale.' },
+            { category: 'imbarazzanti', text: 'Ha mai fatto {target} finta di dormire per evitare di fare qualcosa o rispondere a qualcuno?', hint: 'Tecnica classica.' },
+            { category: 'imbarazzanti', text: 'Qual è stata la gaffe più epica detta ad alta voce da {target} in pubblico?', hint: 'Vorrei sprofondare!' },
+            { category: 'imbarazzanti', text: 'Qual è l’abitudine di {target} in bagno o al mattino appena sveglio/a che trova più imbarazzante?', hint: 'Zero filtri.' },
+            { category: 'imbarazzanti', text: 'C’è qualcosa che {target} ha fatto per fare colpo su {guesser} ai primi appuntamenti fingendo di essere diverso/a?', hint: 'Trucchi di seduzione.' },
+
+            // --- 4. SULLA COPPIA (25 domande) ---
+            { category: 'coppia', text: 'Qual è stata la primissima cosa che {target} ha pensato quando ha visto {guesser} per la prima volta?', hint: 'La primissima scintilla.' },
+            { category: 'coppia', text: 'In cosa {target} e {guesser} sono completamente opposti, ma funzionano proprio perché si compensano?', hint: 'Dove gli opposti si attraggono.' },
+            { category: 'coppia', text: 'Chi tra {target} e {guesser} è più testardo/a e fa più fatica a chiedere scusa per primo?', hint: 'Orgoglio vs Pace.' },
+            { category: 'coppia', text: 'Qual è il livello di gelosia di {target} da 1 a 10 e cosa gli/le fa scattare un pizzico di insicurezza?', hint: 'Sincerità che rafforza la fiducia.' },
+            { category: 'coppia', text: 'Qual è il rituale di coppia preferito da {target} che non vorrebbe mai cambiare?', hint: 'Un momento tutto vostro.' },
+            { category: 'coppia', text: 'Qual è la lezione più importante sull’amore che {target} ha imparato grazie a {guesser}?', hint: 'Crescita insieme.' },
+            { category: 'coppia', text: 'Chi impiega più tempo tra {target} e {guesser} per decidere cosa guardare la sera o cosa ordinare per cena?', hint: 'L’eterno dilemma.' },
+            { category: 'coppia', text: 'Qual è secondo {target} il vero superpotere della vostra coppia rispetto a tutte le altre?', hint: 'Cosa vi rende unici.' },
+            { category: 'coppia', text: 'Qual è un difetto di {guesser} che all’inizio infastidiva {target} ma a cui oggi si è affezionato/a?', hint: 'Trasformare un difetto in tenerezza.' },
+            { category: 'coppia', text: 'Qual è il prossimo obiettivo importante che {target} vorrebbe raggiungere insieme a {guesser} entro un anno?', hint: 'Un progetto di squadra.' },
+            { category: 'coppia', text: 'Se {target} e {guesser} partecipassero a un reality d’avventura, su cosa litigherebbero subito?', hint: 'Orientamento, fame o stanchezza?' },
+            { category: 'coppia', text: 'Qual è il modo migliore per {guesser} di far tornare il sorriso a {target} dopo una discussione?', hint: 'La chiave per fare pace.' },
+            { category: 'coppia', text: 'Chi tra {target} e {guesser} è più disordinato/a o lascia più cose in giro?', hint: 'La verità viene a galla.' },
+            { category: 'coppia', text: 'Qual è la cosa più divertente che {target} e {guesser} hanno fatto insieme finora?', hint: 'Risate a crepapelle.' },
+            { category: 'coppia', text: 'Quanto spazio personale in solitaria ha bisogno {target} per ricaricare le batterie?', hint: 'Equilibrio tra noi e io.' },
+            { category: 'coppia', text: 'Qual è il punto di forza di {guesser} nelle situazioni di emergenza o stress secondo {target}?', hint: 'Perché ci si può fidare.' },
+            { category: 'coppia', text: 'Qual è una tradizione che {target} vorrebbe inventare per la vostra coppia (es. una serata fissa a settimana)?', hint: 'Nuove abitudini.' },
+            { category: 'coppia', text: 'Chi tra {target} e {guesser} è più ansioso/a e chi invece mantiene sempre la calma?', hint: 'Yin e Yang.' },
+            { category: 'coppia', text: 'Qual è il complimento che {target} sente di fare troppo poco a {guesser} ma che pensa spesso?', hint: 'Occasione per dirlo ora.' },
+            { category: 'coppia', text: 'Se {target} dovesse affidare a {guesser} l’organizzazione totale di un weekend, cosa spererebbe che scegliesse?', hint: 'Relax, avventura, città d’arte o mare?' },
+            { category: 'coppia', text: 'Qual è la differenza di gusti più assurda (cibo, film, musica) tra {target} e {guesser}?', hint: 'Su cosa non sarete mai d’accordo.' },
+            { category: 'coppia', text: 'Chi tra {target} e {guesser} si addormenta sempre per primo sul divano durante un film?', hint: 'Colpevole noto!' },
+            { category: 'coppia', text: 'Qual è la cosa che fa sentire {target} più in sintonia mentale con {guesser}?', hint: 'Capirsi con uno sguardo.' },
+            { category: 'coppia', text: 'Quale città o paese vorrebbe visitare {target} insieme a {guesser} come prossima meta?', hint: 'Valigie pronte.' },
+            { category: 'coppia', text: 'Cosa pensano gli amici o i familiari di {target} riguardo a {guesser}?', hint: 'Il giudizio esterno.' },
+
+            // --- 5. SU DI ME / PERSONALI (25 domande) ---
+            { category: 'personali', text: 'Qual è il comfort food preferito di {target} quando ha avuto una giornata storta?', hint: 'Il cibo che consola subito.' },
+            { category: 'personali', text: 'Qual è la più grande paura o preoccupazione per il futuro che {target} condivide raramente?', hint: 'Un pensiero profondo.' },
+            { category: 'personali', text: 'Qual era il sogno nel cassetto di {target} da bambino/a?', hint: 'Cosa voleva fare da grande.' },
+            { category: 'personali', text: 'Se {target} vincesse improvvisamente un milione di euro, qual sarebbe la primissima cosa che farebbe?', hint: 'La prima mossa a caldo.' },
+            { category: 'personali', text: 'Qual è il ricordo più felice dell’infanzia di {target}?', hint: 'Un momento spensierato.' },
+            { category: 'personali', text: 'Cosa fa innervosire istantaneamente {target} nel comportamento degli sconosciuti?', hint: 'Il tallone d’Achille quotidiano.' },
+            { category: 'personali', text: 'Qual è l’aspetto del proprio carattere di cui {target} va più fiero/a?', hint: 'Il suo pregio migliore.' },
+            { category: 'personali', text: 'Se {target} potesse cenare con un personaggio storico, artista o celebrità, chi sceglierebbe?', hint: 'Ospite ideale a cena.' },
+            { category: 'personali', text: 'Qual è il periodo della vita che ha cambiato di più {target} rendendolo/a la persona di oggi?', hint: 'Una tappa fondamentale.' },
+            { category: 'personali', text: 'Quando {target} è molto stressato/a o triste, preferisce essere abbracciato/a, distratto/a o lasciato/a sbollire?', hint: 'Come aiutarlo/a al meglio.' },
+            { category: 'personali', text: 'Cosa significa per {target} "sentirsi davvero felice e realizzato/a" in questo momento della vita?', hint: 'Priorità attuali.' },
+            { category: 'personali', text: 'C’è qualcosa di {target} che gli altri fraintendono spesso, ma che {guesser} ha capito subito?', hint: 'Oltre le apparenze.' },
+            { category: 'personali', text: 'Qual è il film o la serie TV che {target} potrebbe rivedere all’infinito senza stancarsi mai?', hint: 'Un classico personale.' },
+            { category: 'personali', text: 'Se {target} potesse avere un solo superpotere nella vita reale, quale sceglierebbe?', hint: 'Teletrasporto, leggere nel pensiero, volare...' },
+            { category: 'personali', text: 'Qual è il complimento che {target} ama di più ricevere sulle proprie capacità o personalità?', hint: 'Ciò che gratifica di più.' },
+            { category: 'personali', text: 'Qual è l’oggetto personale a cui {target} è più affezionato/a?', hint: 'Valore affettivo.' },
+            { category: 'personali', text: 'Preferisce {target} una serata tranquilla a casa sul divano o una festa piena di gente?', hint: 'Introverso/a o estroverso/a?' },
+            { category: 'personali', text: 'Qual è la stagione dell’anno preferita di {target} e perché?', hint: 'Estate, autunno, inverno o primavera.' },
+            { category: 'personali', text: 'Qual è una nuova abilità, lingua o hobby che {target} vorrebbe imparare nei prossimi anni?', hint: 'Curiosità personale.' },
+            { category: 'personali', text: 'Qual è il peggior difetto che {target} riconosce di avere?', hint: 'Autocritica sincera.' },
+            { category: 'personali', text: 'Se {target} potesse vivere per un anno in un’altra città del mondo, quale sceglierebbe?', hint: 'Trasferimento temporaneo.' },
+            { category: 'personali', text: 'Qual è la cosa che fa sentire {target} subito a casa ovunque si trovi?', hint: 'Un’abitudine o un oggetto.' },
+            { category: 'personali', text: 'Qual è il consiglio migliore che {target} abbia mai ricevuto nella vita?', hint: 'Saggezza utile.' },
+            { category: 'personali', text: 'Qual è il primo pensiero di {target} appena suona la sveglia la mattina?', hint: 'Reazione al risveglio.' },
+            { category: 'personali', text: 'Cosa vorrebbe {target} che le persone ricordassero di lui/lei sopra ogni altra cosa?', hint: 'L’impronta nel mondo.' }
+        ];
+
+        // Penitenze pensate per giocare a distanza (2 città / 2 telefoni)
+        const PENALTIES_REMOTE = [
+            "Manda subito un messaggio vocale di 10 secondi con la voce più sensuale che hai dicendo cosa vorresti fare appena vi vedete!",
+            "Scatta un selfie buffo o seducente in questo preciso momento e invialo al tuo partner!",
+            "Scrivi in chat al tuo partner tre motivi per cui ti fa perdere la testa.",
+            "Fai una videochiamata lampo o manda un video in cui mandi un bacio appassionato in camera.",
+            "Lascia che il tuo partner ti faccia una domanda extra a bruciapelo a cui dovrai rispondere senza poter saltare!",
+            "Canta il ritornello della vostra canzone (o di una canzone d'amore) in un vocale.",
+            "Prometti per iscritto un massaggio di almeno 15 minuti da riscuotere al vostro prossimo incontro!",
+            "Racconta un tuo segreto piccante o imbarazzante che non avevi mai detto prima.",
+            "Invia l'ultima foto presente nella tua galleria del telefono senza barare!",
+            "Manda un vocale sussurrando all'orecchio del microfono il tuo desiderio più grande per la prossima serata insieme.",
+            "Scegli una penitenza fisica (un bacio sul collo, un ballo lento o una cena offerta) da pagare la prossima volta che vi abbracciate!",
+            "Scrivi una mini poesia o dedica romantica di 4 righe al tuo partner entro 30 secondi."
+        ];
+
+        // Stato globale dell'applicazione a distanza
+        let state = {
+            onlineAction: 'create', // 'create' | 'join'
+            selectedCategories: ['romantiche', 'piccanti', 'imbarazzanti', 'coppia', 'personali'],
+            questionCount: 10,
+
+            roomCode: null,
+            myRole: 'p1', // 'p1' (Host) | 'p2' (Guest)
+            p1Name: 'Partner 1',
+            p1City: '',
+            p2Name: 'Partner 2',
+            p2City: '',
+            status: 'setup', // 'setup' | 'lobby' | 'playing' | 'finished'
+            phase: 'writing_secret', // 'writing_secret' | 'guessing' | 'reveal'
+            currentIndex: 0,
+            deck: [],
+            currentSecret: '',
+            currentGuess: '',
+            scores: { p1: 0, p2: 0 },
+            penalties: { p1: 0, p2: 0 },
+            history: [],
+            isSecretMasked: false,
+            peerConnected: false
+        };
+
+        // Riferimenti PeerJS
+        let peerInstance = null;
+        let dataConn = null;
+
+        // Inizializzazione al caricamento della pagina
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCategoryGrids();
+            lucide.createIcons();
+            checkUrlInviteRoom();
+            checkSavedSession();
+        });
+
+        // Controlla se l'URL contiene ?room=CODICE per precompilare l'ingresso a distanza
+        function checkUrlInviteRoom() {
+            const params = new URLSearchParams(window.location.search);
+            const roomParam = params.get('room');
+            if (roomParam) {
+                const cleaned = roomParam.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+                if (cleaned.length >= 4) {
+                    switchOnlineAction('join');
+                    document.getElementById('join-room-code-input').value = cleaned;
+                    showToast(`Codice stanza ${cleaned} caricato dal link!`);
+                }
+            }
+        }
+
+        // Controlla se esiste una stanza a distanza recente in sessionStorage
+        function checkSavedSession() {
+            const savedCode = sessionStorage.getItem('ic_remote_code');
+            const savedRole = sessionStorage.getItem('ic_remote_role');
+            if (savedCode && savedRole) {
+                document.getElementById('reconnect-code').textContent = savedCode;
+                document.getElementById('reconnect-banner').classList.remove('hidden');
+            }
+        }
+
+        function dismissReconnect() {
+            sessionStorage.removeItem('ic_remote_code');
+            sessionStorage.removeItem('ic_remote_role');
+            document.getElementById('reconnect-banner').classList.add('hidden');
+        }
+
+        window.reconnectPreviousRoom = function() {
+            const savedCode = sessionStorage.getItem('ic_remote_code');
+            const savedRole = sessionStorage.getItem('ic_remote_role');
+            if (!savedCode || !savedRole) return;
+
+            document.getElementById('reconnect-banner').classList.add('hidden');
+            state.roomCode = savedCode;
+            state.myRole = savedRole;
+            state.p1Name = sessionStorage.getItem('ic_p1_name') || 'Partner 1';
+            state.p1City = sessionStorage.getItem('ic_p1_city') || '';
+            state.p2Name = sessionStorage.getItem('ic_p2_name') || 'Partner 2';
+            state.p2City = sessionStorage.getItem('ic_p2_city') || '';
+
+            if (savedRole === 'p1') {
+                state.status = 'lobby';
+                setupHostPeer(savedCode, true);
+            } else {
+                setupGuestPeer(savedCode, state.p2Name, state.p2City);
+            }
+            renderCurrentScreen();
+        };
+
+        // Switch tra Crea Stanza ed Entra con Codice
+        window.switchOnlineAction = function(action) {
+            state.onlineAction = action;
+            const subCreate = document.getElementById('subtab-create');
+            const subJoin = document.getElementById('subtab-join');
+            const formCreate = document.getElementById('form-create-room');
+            const formJoin = document.getElementById('form-join-room');
+
+            if (action === 'create') {
+                subCreate.className = "text-sm font-display font-bold text-rose-400 border-b-2 border-rose-500 pb-1.5 -mb-[13px] transition-all flex items-center gap-1.5";
+                subJoin.className = "text-sm font-display font-bold text-slate-400 hover:text-slate-200 pb-1.5 -mb-[13px] transition-all flex items-center gap-1.5";
+                formCreate.classList.remove('hidden');
+                formJoin.classList.add('hidden');
+            } else {
+                subJoin.className = "text-sm font-display font-bold text-purple-400 border-b-2 border-purple-500 pb-1.5 -mb-[13px] transition-all flex items-center gap-1.5";
+                subCreate.className = "text-sm font-display font-bold text-slate-400 hover:text-slate-200 pb-1.5 -mb-[13px] transition-all flex items-center gap-1.5";
+                formJoin.classList.remove('hidden');
+                formCreate.classList.add('hidden');
+            }
+        };
+
+        // Seleziona numero domande
+        window.setQuestionCount = function(count) {
+            state.questionCount = count;
+            document.querySelectorAll('.count-btn').forEach(btn => {
+                const btnCount = parseInt(btn.getAttribute('data-count'));
+                if (btnCount === count) {
+                    btn.className = "count-btn py-2.5 rounded-xl border border-rose-500 bg-rose-500/20 text-xs font-bold text-white transition-all";
+                } else {
+                    btn.className = "count-btn py-2.5 rounded-xl border border-white/10 bg-night-950/60 text-xs font-bold text-slate-300 hover:border-white/25 transition-all";
+                }
+            });
+        };
+
+        // Renderizza le card delle categorie
+        function renderCategoryGrids() {
+            const grid = document.getElementById('categories-grid-online');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            Object.values(CATEGORIES).forEach(cat => {
+                const isSelected = state.selectedCategories.includes(cat.id);
+                const count = QUESTIONS_DB.filter(q => q.category === cat.id).length;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => toggleCategory(cat.id);
+                btn.className = `p-3 rounded-2xl border text-left transition-all flex items-center justify-between gap-2.5 ${
+                    isSelected 
+                    ? `${cat.badgeBg} ${cat.badgeBorder} shadow-sm` 
+                    : 'bg-night-950/50 border-white/10 opacity-55 hover:opacity-85'
+                }`;
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-xl ${cat.badgeBg} ${cat.badgeText} flex items-center justify-center shrink-0">
+                            <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-display font-bold text-xs sm:text-sm text-white flex items-center gap-1.5">
+                                <span class="truncate">${cat.name}</span>
+                                <span class="text-[10px] font-normal px-1.5 py-0.2 rounded bg-black/30 text-slate-300">${count}</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 truncate">${cat.desc}</p>
+                        </div>
+                    </div>
+                    <div class="w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
+                        isSelected ? 'bg-white text-night-950 border-white' : 'border-white/25'
+                    }">
+                        ${isSelected ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+                    </div>
+                `;
+                grid.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        window.toggleCategory = function(catId) {
+            if (state.selectedCategories.includes(catId)) {
+                if (state.selectedCategories.length > 1) {
+                    state.selectedCategories = state.selectedCategories.filter(id => id !== catId);
+                } else {
+                    showToast("Seleziona almeno una categoria!");
+                }
+            } else {
+                state.selectedCategories.push(catId);
+            }
+            renderCategoryGrids();
+        };
+
+        window.selectAllCategories = function() {
+            state.selectedCategories = Object.keys(CATEGORIES);
+            renderCategoryGrids();
+        };
+
+        // Pesca N domande casuali dalle categorie scelte
+        function buildShuffledDeck(categories, count) {
+            const pool = QUESTIONS_DB.filter(q => categories.includes(q.category));
+            const shuffled = [...pool];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled.slice(0, Math.min(count, shuffled.length));
+        }
+
+        // Genera codice stanza a 6 caratteri alfanumerici
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // Pulisce eventuali istanze PeerJS attive
+        function cleanupPeer() {
+            try {
+                if (dataConn) {
+                    dataConn.close();
+                    dataConn = null;
+                }
+                if (peerInstance) {
+                    peerInstance.destroy();
+                    peerInstance = null;
+                }
+            } catch (e) {
+                console.warn('Pulizia Peer:', e);
+            }
+            state.peerConnected = false;
+        }
+
+        // Aggiorna indicatori diagnostici di connessione P2P
+        function updatePeerDiagnostics(message, isHealthy = true) {
+            const diagEl = document.getElementById('peer-diag-text');
+            const liveEl = document.getElementById('live-peer-status');
+            if (diagEl) {
+                diagEl.innerHTML = `<i data-lucide="${isHealthy ? 'shield-check' : 'alert-triangle'}" class="w-3.5 h-3.5 ${isHealthy ? 'text-emerald-400' : 'text-amber-400'}"></i><span>${message}</span>`;
+            }
+            if (liveEl) {
+                liveEl.className = `text-[11px] font-medium flex items-center gap-1 ${isHealthy ? 'text-emerald-400' : 'text-amber-400'}`;
+                liveEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isHealthy ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}"></span><span>${message}</span>`;
+            }
+            lucide.createIcons();
+        }
+
+        // Riavvia il collegamento P2P se la rete del giocatore ha bloccato WebRTC o ha avuto un calo
+        window.restartPeerConnection = function() {
+            if (!state.roomCode) return;
+            showToast("Riavvio del collegamento a distanza...");
+            updatePeerDiagnostics("Riavvio canale P2P...", false);
+
+            if (state.myRole === 'p1') {
+                setupHostPeer(state.roomCode, true);
+            } else {
+                setupGuestPeer(state.roomCode, state.p2Name, state.p2City);
+            }
+        };
+
+        // ==========================================
+        // CREAZIONE E PARTECIPAZIONE STANZA A DISTANZA
+        // ==========================================
+        window.createOnlineRoom = function() {
+            if (typeof Peer === 'undefined') {
+                showToast("Libreria P2P in caricamento, riprova tra un secondo.");
+                return;
+            }
+
+            const hostName = document.getElementById('online-host-name').value.trim() || 'Partner 1';
+            const hostCity = document.getElementById('online-host-city').value.trim();
+
+            const roomCode = generateRoomCode();
+            state.myRole = 'p1';
+            state.roomCode = roomCode;
+            state.p1Name = hostName;
+            state.p1City = hostCity;
+            state.p2Name = 'Partner 2';
+            state.p2City = '';
+            state.deck = buildShuffledDeck(state.selectedCategories, state.questionCount);
+            state.currentIndex = 0;
+            state.phase = 'writing_secret';
+            state.currentSecret = '';
+            state.currentGuess = '';
+            state.scores = { p1: 0, p2: 0 };
+            state.penalties = { p1: 0, p2: 0 };
+            state.history = [];
+            state.status = 'lobby';
+
+            sessionStorage.setItem('ic_remote_code', roomCode);
+            sessionStorage.setItem('ic_remote_role', 'p1');
+            sessionStorage.setItem('ic_p1_name', hostName);
+            sessionStorage.setItem('ic_p1_city', hostCity);
+
+            setupHostPeer(roomCode, false);
+            renderCurrentScreen();
+        };
+
+        function setupHostPeer(roomCode, preserveGameIfPlaying = false) {
+            cleanupPeer();
+            const hostPeerId = `${ROOM_PREFIX}${roomCode}`;
+            peerInstance = new Peer(hostPeerId, PEER_CONFIG);
+
+            peerInstance.on('open', () => {
+                updatePeerDiagnostics("In attesa del partner dalla sua città...", true);
+            });
+
+            peerInstance.on('connection', (conn) => {
+                dataConn = conn;
+                state.peerConnected = true;
+                updatePeerDiagnostics("Connessione P2P attiva", true);
+
+                conn.on('open', () => {
+                    // Se il giocatore 2 aveva già inviato il proprio nome/città, inviamo lo stato sincronizzato
+                    if (preserveGameIfPlaying && state.status !== 'lobby') {
+                        sendRemoteMessage({ type: 'SYNC_STATE', payload: getSerializableState() });
+                    }
+                });
+
+                conn.on('data', (msg) => {
+                    handleRemoteMessage(msg);
+                });
+
+                conn.on('close', () => {
+                    state.peerConnected = false;
+                    updatePeerDiagnostics("Partner disconnesso • Premi Riavvia collegamento", false);
+                });
+
+                conn.on('error', () => {
+                    state.peerConnected = false;
+                    updatePeerDiagnostics("Errore canale P2P • Premi Riavvia collegamento", false);
+                });
+            });
+
+            peerInstance.on('error', (err) => {
+                console.warn('Host Peer error:', err);
+                updatePeerDiagnostics("Riavvio collegamento necessario", false);
+            });
+        }
+
+        window.joinOnlineRoom = function() {
+            if (typeof Peer === 'undefined') {
+                showToast("Libreria P2P in caricamento, riprova tra un secondo.");
+                return;
+            }
+
+            const guestName = document.getElementById('online-guest-name').value.trim() || 'Partner 2';
+            const guestCity = document.getElementById('online-guest-city').value.trim();
+            const codeInput = document.getElementById('join-room-code-input').value.trim().toUpperCase();
+
+            if (codeInput.length < 4) {
+                showToast("Inserisci un codice stanza valido!");
+                return;
+            }
+
+            state.myRole = 'p2';
+            state.roomCode = codeInput;
+            state.p2Name = guestName;
+            state.p2City = guestCity;
+            state.status = 'lobby';
+
+            sessionStorage.setItem('ic_remote_code', codeInput);
+            sessionStorage.setItem('ic_remote_role', 'p2');
+            sessionStorage.setItem('ic_p2_name', guestName);
+            sessionStorage.setItem('ic_p2_city', guestCity);
+
+            setupGuestPeer(codeInput, guestName, guestCity);
+            renderCurrentScreen();
+        };
+
+        function setupGuestPeer(roomCode, guestName, guestCity) {
+            cleanupPeer();
+            peerInstance = new Peer(null, PEER_CONFIG);
+
+            peerInstance.on('open', () => {
+                updatePeerDiagnostics("Collegamento alla stanza in corso...", true);
+                const targetPeerId = `${ROOM_PREFIX}${roomCode}`;
+                const conn = peerInstance.connect(targetPeerId, { reliable: true });
+                dataConn = conn;
+
+                conn.on('open', () => {
+                    state.peerConnected = true;
+                    updatePeerDiagnostics("Connessione P2P attiva", true);
+                    sendRemoteMessage({
+                        type: 'GUEST_JOINED',
+                        payload: { name: guestName, city: guestCity }
+                    });
+                });
+
+                conn.on('data', (msg) => {
+                    handleRemoteMessage(msg);
+                });
+
+                conn.on('close', () => {
+                    state.peerConnected = false;
+                    updatePeerDiagnostics("Collegamento interrotto • Premi Riavvia collegamento", false);
+                });
+
+                conn.on('error', () => {
+                    state.peerConnected = false;
+                    updatePeerDiagnostics("Impossibile raggiungere la stanza • Premi Riavvia collegamento", false);
+                });
+            });
+
+            peerInstance.on('error', () => {
+                updatePeerDiagnostics("Verifica il codice stanza o premi Riavvia collegamento", false);
+            });
+        }
+
+        function sendRemoteMessage(msg) {
+            if (dataConn && dataConn.open) {
+                dataConn.send(msg);
+            }
+        }
+
+        function getSerializableState() {
+            return {
+                roomCode: state.roomCode,
+                p1Name: state.p1Name,
+                p1City: state.p1City,
+                p2Name: state.p2Name,
+                p2City: state.p2City,
+                status: state.status,
+                phase: state.phase,
+                currentIndex: state.currentIndex,
+                deck: state.deck,
+                currentSecret: state.currentSecret,
+                currentGuess: state.currentGuess,
+                scores: state.scores,
+                penalties: state.penalties,
+                history: state.history
+            };
+        }
+
+        function applySerializableState(payload) {
+            if (!payload) return;
+            state.roomCode = payload.roomCode || state.roomCode;
+            state.p1Name = payload.p1Name || 'Partner 1';
+            state.p1City = payload.p1City || '';
+            state.p2Name = payload.p2Name || 'Partner 2';
+            state.p2City = payload.p2City || '';
+            state.status = payload.status || 'playing';
+            state.phase = payload.phase || 'writing_secret';
+            state.currentIndex = payload.currentIndex || 0;
+            state.deck = payload.deck || [];
+            state.currentSecret = payload.currentSecret || '';
+            state.currentGuess = payload.currentGuess || '';
+            state.scores = payload.scores || { p1: 0, p2: 0 };
+            state.penalties = payload.penalties || { p1: 0, p2: 0 };
+            state.history = payload.history || [];
+        }
+
+        function handleRemoteMessage(msg) {
+            if (!msg || !msg.type) return;
+
+            if (msg.type === 'GUEST_JOINED' && state.myRole === 'p1') {
+                state.p2Name = msg.payload?.name || 'Partner 2';
+                state.p2City = msg.payload?.city || '';
+                state.status = 'playing';
+                state.phase = 'writing_secret';
+                sessionStorage.setItem('ic_p2_name', state.p2Name);
+                sessionStorage.setItem('ic_p2_city', state.p2City);
+
+                sendRemoteMessage({
+                    type: 'SYNC_STATE',
+                    payload: getSerializableState()
+                });
+                showToast(`${state.p2Name} si è collegato! Partita avviata.`);
+                renderCurrentScreen();
+                return;
+            }
+
+            if (msg.type === 'SYNC_STATE') {
+                applySerializableState(msg.payload);
+                renderCurrentScreen();
+                return;
+            }
+
+            if (msg.type === 'REACTION') {
+                if (msg.payload?.emoji) {
+                    spawnFloatingEmoji(msg.payload.emoji);
+                }
+            }
+        }
+
+        // ==========================================
+        // LOGICA TURNI E FASI DI GIOCO A DISTANZA
+        // ==========================================
+        function getTurnRoles() {
+            const isEven = state.currentIndex % 2 === 0;
+            const targetRole = isEven ? 'p1' : 'p2';
+            const guesserRole = isEven ? 'p2' : 'p1';
+            const targetName = targetRole === 'p1' ? state.p1Name : state.p2Name;
+            const guesserName = guesserRole === 'p1' ? state.p1Name : state.p2Name;
+
+            return { targetRole, guesserRole, targetName, guesserName };
+        }
+
+        function formatQuestionText(rawText, targetName, guesserName) {
+            return rawText
+                .replace(/\{target\}/g, targetName)
+                .replace(/\{guesser\}/g, guesserName);
+        }
+
+        function formatDistanceRouteBadge() {
+            const c1 = state.p1City ? state.p1City : state.p1Name;
+            const c2 = state.p2City ? state.p2City : state.p2Name;
+            return `Gioco a distanza • ${c1} ↔ ${c2}`;
+        }
+
+        function renderCurrentScreen() {
+            const setupSec = document.getElementById('setup-screen');
+            const lobbySec = document.getElementById('lobby-screen');
+            const gameSec = document.getElementById('game-screen');
+            const summarySec = document.getElementById('summary-screen');
+            const onlineDot = document.getElementById('online-status-dot');
+            const headerSummaryBtn = document.getElementById('btn-header-summary');
+
+            setupSec.classList.add('hidden');
+            lobbySec.classList.add('hidden');
+            gameSec.classList.add('hidden');
+            summarySec.classList.add('hidden');
+
+            if (state.status !== 'setup') {
+                onlineDot.classList.remove('hidden');
+                onlineDot.classList.add('inline-flex');
+            } else {
+                onlineDot.classList.add('hidden');
+            }
+
+            if (state.status === 'setup') {
+                setupSec.classList.remove('hidden');
+                headerSummaryBtn.classList.add('hidden');
+                return;
+            }
+
+            if (state.status === 'lobby') {
+                lobbySec.classList.remove('hidden');
+                document.getElementById('lobby-room-code').textContent = state.roomCode || '------';
+                document.getElementById('lobby-p1-name').textContent = state.p1Name;
+                document.getElementById('lobby-p1-city').textContent = state.p1City || 'Città non indicata';
+                document.getElementById('lobby-status-text').textContent = state.myRole === 'p1'
+                    ? 'In attesa del partner dalla sua città...'
+                    : `Collegamento a ${state.roomCode} in corso...`;
+                headerSummaryBtn.classList.add('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            if (state.status === 'finished') {
+                renderSummaryScreen();
+                summarySec.classList.remove('hidden');
+                headerSummaryBtn.classList.add('hidden');
+                return;
+            }
+
+            gameSec.classList.remove('hidden');
+            headerSummaryBtn.classList.remove('hidden');
+            headerSummaryBtn.classList.add('flex');
+            renderGameplayCard();
+        }
+
+        function renderGameplayCard() {
+            const question = state.deck[state.currentIndex];
+            if (!question) return;
+
+            const { targetRole, guesserRole, targetName, guesserName } = getTurnRoles();
+            const cat = CATEGORIES[question.category] || CATEGORIES.romantiche;
+
+            document.getElementById('distance-route-badge').textContent = formatDistanceRouteBadge();
+            document.getElementById('p1-name-display').textContent = state.p1Name;
+            document.getElementById('p1-city-display').textContent = state.p1City;
+            document.getElementById('p2-name-display').textContent = state.p2Name;
+            document.getElementById('p2-city-display').textContent = state.p2City;
+            document.getElementById('p1-score').textContent = state.scores.p1;
+            document.getElementById('p2-score').textContent = state.scores.p2;
+            document.getElementById('current-index-display').textContent = state.currentIndex + 1;
+            document.getElementById('total-questions-display').textContent = state.deck.length;
+
+            const pct = Math.round(((state.currentIndex + 1) / state.deck.length) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            const p1Badge = document.getElementById('p1-badge');
+            const p2Badge = document.getElementById('p2-badge');
+            if (targetRole === 'p1') {
+                p1Badge.className = 'flex-1 flex items-center justify-between px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-500/50 transition-all';
+                p2Badge.className = 'flex-1 flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-transparent opacity-70 transition-all';
+            } else {
+                p2Badge.className = 'flex-1 flex items-center justify-between px-3 py-2 rounded-xl bg-purple-500/20 border border-purple-500/50 transition-all';
+                p1Badge.className = 'flex-1 flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-transparent opacity-70 transition-all';
+            }
+
+            const catBadge = document.getElementById('card-category-badge');
+            catBadge.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold tracking-wide border ${cat.badgeBg} ${cat.badgeText} ${cat.badgeBorder}`;
+            catBadge.innerHTML = `<i data-lucide="${cat.icon}" class="w-3.5 h-3.5"></i><span>${cat.name}</span>`;
+
+            document.getElementById('card-glow').className = `absolute -top-24 -right-24 w-56 h-56 rounded-full blur-3xl pointer-events-none transition-colors duration-500 ${cat.glowColor}`;
+            document.getElementById('phase-role-badge').textContent = `Protagonista: ${targetName}`;
+
+            document.getElementById('question-text').textContent = formatQuestionText(question.text, targetName, guesserName);
+            document.getElementById('question-hint').textContent = question.hint;
+
+            ['view-write-secret', 'view-waiting-partner', 'view-guess-answer', 'view-reveal-compare'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            const iAmTarget = state.myRole === targetRole;
+            const iAmGuesser = state.myRole === guesserRole;
+
+            if (state.phase === 'writing_secret') {
+                if (iAmTarget) {
+                    document.getElementById('view-write-secret').classList.remove('hidden');
+                    document.getElementById('writer-name-label').textContent = targetName;
+                } else {
+                    document.getElementById('view-waiting-partner').classList.remove('hidden');
+                    document.getElementById('waiting-title').textContent = `${targetName} sta scrivendo la risposta segreta...`;
+                    document.getElementById('waiting-subtitle').textContent = `Pensa a cosa potrebbe rispondere ${targetName}: appena invia, tocca a te indovinare!`;
+                }
+            } else if (state.phase === 'guessing') {
+                if (iAmGuesser) {
+                    document.getElementById('view-guess-answer').classList.remove('hidden');
+                    document.getElementById('target-name-in-guess').textContent = targetName;
+                } else {
+                    document.getElementById('view-waiting-partner').classList.remove('hidden');
+                    document.getElementById('waiting-title').textContent = `${guesserName} sta scrivendo la sua ipotesi...`;
+                    document.getElementById('waiting-subtitle').textContent = `La tua risposta segreta è al sicuro: tra poco vedrete il confronto fianco a fianco!`;
+                }
+            } else if (state.phase === 'reveal') {
+                document.getElementById('view-reveal-compare').classList.remove('hidden');
+                document.getElementById('reveal-target-name').textContent = targetName;
+                document.getElementById('reveal-guesser-name').textContent = guesserName;
+                document.getElementById('reveal-secret-text').textContent = state.currentSecret;
+                document.getElementById('reveal-guess-text').textContent = state.currentGuess;
+
+                const judgeControls = document.getElementById('reveal-judge-controls');
+                const waitingJudge = document.getElementById('reveal-waiting-judge');
+
+                if (iAmTarget) {
+                    judgeControls.classList.remove('hidden');
+                    waitingJudge.classList.add('hidden');
+                    document.getElementById('judge-protagonist-name').textContent = targetName;
+                } else {
+                    judgeControls.classList.add('hidden');
+                    waitingJudge.classList.remove('hidden');
+                    document.getElementById('waiting-judge-name').textContent = targetName;
+                }
+            }
+
+            lucide.createIcons();
+        }
+
+        // Nascondi/mostra il testo durante la scrittura della risposta segreta
+        window.toggleSecretMask = function() {
+            state.isSecretMasked = !state.isSecretMasked;
+            const input = document.getElementById('secret-answer-input');
+            const label = document.getElementById('mask-label');
+            const icon = document.getElementById('mask-icon');
+
+            if (state.isSecretMasked) {
+                input.style.webkitTextSecurity = 'disc';
+                label.textContent = 'Mostra testo';
+                icon.setAttribute('data-lucide', 'eye');
+            } else {
+                input.style.webkitTextSecurity = 'none';
+                label.textContent = 'Nascondi testo';
+                icon.setAttribute('data-lucide', 'eye-off');
+            }
+            lucide.createIcons();
+        };
+
+        // Invia la risposta segreta al partner a distanza
+        window.submitSecretAnswer = function() {
+            const input = document.getElementById('secret-answer-input');
+            const secretVal = input.value.trim();
+            if (!secretVal) {
+                showToast("Scrivi prima la tua risposta segreta!");
+                return;
+            }
+
+            input.value = '';
+            state.isSecretMasked = false;
+            input.style.webkitTextSecurity = 'none';
+
+            state.currentSecret = secretVal;
+            state.phase = 'guessing';
+
+            sendRemoteMessage({ type: 'SYNC_STATE', payload: getSerializableState() });
+            renderCurrentScreen();
+        };
+
+        // Invia l'ipotesi al partner a distanza e rivela entrambe le risposte
+        window.submitGuessAnswer = function() {
+            const input = document.getElementById('guess-answer-input');
+            const guessVal = input.value.trim();
+            if (!guessVal) {
+                showToast("Scrivi la tua ipotesi prima di inviare!");
+                return;
+            }
+
+            input.value = '';
+            state.currentGuess = guessVal;
+            state.phase = 'reveal';
+
+            sendRemoteMessage({ type: 'SYNC_STATE', payload: getSerializableState() });
+            renderCurrentScreen();
+        };
+
+        // Assegna punto o attiva penitenza a distanza e avanza al turno successivo
+        window.resolveRound = function(guessedCorrectly) {
+            const { guesserRole, targetName, guesserName } = getTurnRoles();
+            const question = state.deck[state.currentIndex];
+            const formattedQ = formatQuestionText(question.text, targetName, guesserName);
+
+            const newScores = { ...state.scores };
+            const newPenalties = { ...state.penalties };
+
+            if (guessedCorrectly) {
+                newScores[guesserRole] = (newScores[guesserRole] || 0) + 1;
+            } else {
+                newPenalties[guesserRole] = (newPenalties[guesserRole] || 0) + 1;
+                openPenaltyModal(guesserName);
+            }
+
+            const historyEntry = {
+                question: formattedQ,
+                category: question.category,
+                targetName: targetName,
+                guesserName: guesserName,
+                secret: state.currentSecret,
+                guess: state.currentGuess,
+                matched: guessedCorrectly
+            };
+
+            const nextIndex = state.currentIndex + 1;
+            const isFinished = nextIndex >= state.deck.length;
+
+            state.scores = newScores;
+            state.penalties = newPenalties;
+            state.history = [...state.history, historyEntry];
+            state.currentSecret = '';
+            state.currentGuess = '';
+
+            if (isFinished) {
+                state.status = 'finished';
+            } else {
+                state.currentIndex = nextIndex;
+                state.phase = 'writing_secret';
+            }
+
+            sendRemoteMessage({ type: 'SYNC_STATE', payload: getSerializableState() });
+            renderCurrentScreen();
+        };
+
+        // ==========================================
+        // REAZIONI EMOJI LIVE & CONDIVISIONE INVITO
+        // ==========================================
+        window.sendLiveReaction = function(emoji) {
+            spawnFloatingEmoji(emoji);
+            sendRemoteMessage({ type: 'REACTION', payload: { emoji } });
+        };
+
+        function spawnFloatingEmoji(emoji) {
+            const overlay = document.getElementById('emoji-overlay');
+            const el = document.createElement('div');
+            el.textContent = emoji;
+            const randomLeft = 20 + Math.random() * 60;
+            el.style.left = `${randomLeft}%`;
+            el.style.bottom = '90px';
+            el.className = 'absolute text-4xl sm:text-5xl animate-emoji-pop select-none drop-shadow-lg';
+            overlay.appendChild(el);
+            setTimeout(() => el.remove(), 1850);
+        }
+
+        function getInviteUrl() {
+            const base = `${window.location.origin}${window.location.pathname}`;
+            return `${base}?room=${encodeURIComponent(state.roomCode || '')}`;
+        }
+
+        window.copyRoomCode = function() {
+            if (!state.roomCode) return;
+            const tempInput = document.createElement('input');
+            tempInput.value = state.roomCode;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            const label = document.getElementById('copy-btn-label');
+            label.textContent = 'Copiato!';
+            showToast(`Codice ${state.roomCode} copiato!`);
+            setTimeout(() => { label.textContent = 'Codice'; }, 2000);
+        };
+
+        window.copyInviteLink = function() {
+            if (!state.roomCode) return;
+            const inviteUrl = getInviteUrl();
+            const tempInput = document.createElement('input');
+            tempInput.value = inviteUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            const label = document.getElementById('copy-link-label');
+            label.textContent = 'Copiato!';
+            showToast("Link d'invito diretto copiato!");
+            setTimeout(() => { label.textContent = 'Link'; }, 2000);
+        };
+
+        window.shareWhatsApp = function() {
+            if (!state.roomCode) return;
+            const inviteUrl = getInviteUrl();
+            const text = encodeURIComponent(`Giochiamo a distanza a "Intimi & Complici"! Apri questo link o usa il codice ${state.roomCode}: ${inviteUrl}`);
+            window.open(`https://wa.me/?text=${text}`, '_blank');
+        };
+
+        // ==========================================
+        // MODALI, RIEPILOGO E NAVIGAZIONE
+        // ==========================================
+        function openPenaltyModal(playerName) {
+            const randomPenalty = PENALTIES_REMOTE[Math.floor(Math.random() * PENALTIES_REMOTE.length)];
+            document.getElementById('penalty-player-name').textContent = playerName;
+            document.getElementById('penalty-text').textContent = randomPenalty;
+
+            const modal = document.getElementById('penalty-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        window.closePenaltyModal = function() {
+            const modal = document.getElementById('penalty-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.openSummaryModal = function() {
+            renderSummaryScreen();
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('summary-screen').classList.remove('hidden');
+        };
+
+        window.resumeGame = function() {
+            document.getElementById('summary-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+        };
+
+        function renderSummaryScreen() {
+            document.getElementById('sum-p1-name').textContent = state.p1Name;
+            document.getElementById('sum-p1-city').textContent = state.p1City;
+            document.getElementById('sum-p2-name').textContent = state.p2Name;
+            document.getElementById('sum-p2-city').textContent = state.p2City;
+            document.getElementById('sum-p1-points').textContent = state.scores.p1;
+            document.getElementById('sum-p2-points').textContent = state.scores.p2;
+            document.getElementById('sum-p1-penalties').textContent = state.penalties.p1;
+            document.getElementById('sum-p2-penalties').textContent = state.penalties.p2;
+
+            const played = state.history.length;
+            const totalMatched = state.scores.p1 + state.scores.p2;
+            const affinity = played > 0 ? Math.round((totalMatched / played) * 100) : 100;
+
+            document.getElementById('affinity-percent').textContent = `${affinity}%`;
+
+            const badge = document.getElementById('affinity-badge');
+            const verdict = document.getElementById('verdict-box');
+
+            if (affinity >= 80) {
+                badge.textContent = 'Telepatia tra Città';
+                verdict.textContent = 'Nonostante la distanza, vi conoscete nei minimi dettagli: una sintonia fuori dal comune!';
+            } else if (affinity >= 50) {
+                badge.textContent = 'Complicità a Distanza';
+                verdict.textContent = 'Ottima intesa! Avete indovinato tante risposte e avete già pronte diverse penitenze per quando vi rivedete.';
+            } else {
+                badge.textContent = 'Nuove Scoperte';
+                verdict.textContent = 'Quante sorprese! Ogni chiamata e ogni quiz a distanza vi fa scoprire qualcosa di nuovo.';
+            }
+
+            const btnResume = document.getElementById('btn-resume');
+            if (state.status === 'finished') {
+                btnResume.classList.add('hidden');
+            } else {
+                btnResume.classList.remove('hidden');
+            }
+
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+
+            if (state.history.length === 0) {
+                historyList.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Nessuna domanda completata finora.</p>`;
+            } else {
+                state.history.forEach((item, idx) => {
+                    const card = document.createElement('div');
+                    card.className = `p-3.5 rounded-2xl border text-xs space-y-2 ${
+                        item.matched ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-white/5 border-white/10'
+                    }`;
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="font-bold text-slate-200">${idx + 1}. ${item.question}</span>
+                            <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                item.matched ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
+                            }">
+                                ${item.matched ? 'Indovinato' : 'Penitenza'}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px]">
+                            <div class="text-rose-200"><strong class="text-rose-400">${item.targetName}:</strong> ${item.secret}</div>
+                            <div class="text-purple-200"><strong class="text-purple-400">${item.guesserName}:</strong> ${item.guess}</div>
+                        </div>
+                    `;
+                    historyList.appendChild(card);
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        window.openDeployModal = function() {
+            const modal = document.getElementById('deploy-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeDeployModal = function() {
+            const modal = document.getElementById('deploy-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.confirmResetToHome = function() {
+            if (state.status === 'setup') return;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeConfirmModal = function() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.resetToHome = function() {
+            closeConfirmModal();
+            cleanupPeer();
+            dismissReconnect();
+            state.status = 'setup';
+            state.roomCode = null;
+            renderCurrentScreen();
+        };
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-message').textContent = msg;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            setTimeout(() => {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
